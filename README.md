@@ -1,14 +1,28 @@
-# KlarHaus: portfolio demo
+# KlarHaus: bilingual site with a RAG chatbot and an n8n quote flow
 
-A bilingual (DE/EN) website for a **fictional** Bremen cleaning company, built as a technical showcase of three things:
+[![CI](https://github.com/usmanazam747/klarhaus-demo/actions/workflows/ci.yml/badge.svg)](https://github.com/usmanazam747/klarhaus-demo/actions/workflows/ci.yml)
 
-| Feature | How it is implemented |
+A demo for a **fictional** Bremen cleaning company.
+
+![Chat widget answering with a source link](docs/screenshots/klarhaus-chat.png)
+
+| Feature | How it works |
 |---|---|
-| Website (Next.js) | 4 pages in German and English, mobile-first, quote form, WhatsApp button, map that loads only after consent |
-| RAG chatbot | Chat widget answers from the FAQ (`src/content/site.ts`) with source links; Claude writes the answer when `ANTHROPIC_API_KEY` is set |
-| n8n automation | The quote form posts to `N8N_WEBHOOK_URL`; the n8n flow is described below |
+| Business website | 4 pages in German and English, mobile-first, quote form, WhatsApp button, map that loads only after consent |
+| RAG chatbot | BM25 retrieval over the FAQ, answer written by Claude with links to its sources; falls back to quoting the best FAQ entry when no API key is set; says "I don't know" without calling a model when nothing matches |
+| Quote automation | The form posts to an n8n webhook: AI summary and price estimate, row in Google Sheets, email alert |
 
-Stack: Next.js 16 (App Router, cache components), React 19, Tailwind CSS 4, `@anthropic-ai/sdk`. No database.
+Stack: Next.js 16 (App Router), React 19, TypeScript, Tailwind CSS 4, `@anthropic-ai/sdk`, n8n. No database.
+
+```mermaid
+flowchart LR
+  V[Visitor] --> S[Next.js site]
+  S -->|question| R[BM25 retrieve<br/>12 FAQ entries]
+  R -->|top 3 + sources| L[Claude]
+  R -->|no match| N[Polite 'I don't know']
+  S -->|quote form| H[n8n webhook]
+  H --> A[AI summary + price] --> G[Google Sheets] & M[Email alert]
+```
 
 ## Run locally
 
@@ -54,10 +68,7 @@ The form sends JSON: `name, email, phone, service, size, frequency, date, messag
 3. **Google Sheets**, Append row: date, name, email, service, m², summary.
 4. **Gmail** or **Send Email**: an alert to yourself with the summary and a reply link.
 
-## Before deploying publicly
+## Notes
 
-- The site is set to `noindex` because the company is fictional. Keep it that way.
-- `/impressum` and `/datenschutz` (text in `src/content/legal.ts`) name you as the operator, with the same details as integraitapp.com. Update them if your address or email changes.
-- Link previews (Upwork, LinkedIn, WhatsApp) use the Open Graph tags in `src/app/[lang]/layout.tsx` and the static share image `src/app/[lang]/opengraph-image.jpg` (1200×630). To change the image, replace that file; it has to live in `[lang]` because that is the root layout's segment.
-- The privacy page describes what the code does today. **Before setting `N8N_WEBHOOK_URL`, rewrite section 5** (the quote data would then be stored and forwarded). `ANTHROPIC_API_KEY` is already covered by section 4.
-- Vercel's Hobby plan is fine for this non-commercial demo. Client sites go on Cloudflare or a paid plan.
+- The site is `noindex` because the company is fictional.
+- Swapping the retrieval step for pgvector embeddings is the upgrade path once the knowledge base grows; the route stays the same.
