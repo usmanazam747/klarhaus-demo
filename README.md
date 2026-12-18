@@ -4,6 +4,8 @@
 
 A demo for a **fictional** Bremen cleaning company.
 
+**Live demo: https://klarhaus-demo.vercel.app** (hosted without an LLM key, so the chatbot quotes the best-matching FAQ entry; quote requests are not stored).
+
 ![Chat widget answering with a source link](docs/screenshots/klarhaus-chat.png)
 
 | Feature | How it works |
